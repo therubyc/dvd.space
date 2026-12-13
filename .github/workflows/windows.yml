@@ -1,4 +1,4 @@
-name: Windows VST3 verification
+name: Build and test Windows VST3
 on:
   push:
     branches: [main]
@@ -8,18 +8,31 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check archive and extract original 0.2.0 bundle
-        shell: pwsh
+      - uses: actions/checkout@v6
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.12
+          path: JUCE
+          persist-credentials: false
+      - name: Build Release
         run: |
-          $zip = 'downloads/dvd.space-0.2-Windows.zip'
-          if ((Get-FileHash $zip).Hash -ne '0126CE79163AB6F994049558DE9121328694A1CE221537F839BC855D82B06804') { throw 'Checksum mismatch' }
-          Expand-Archive $zip -DestinationPath package
+          cmake -S space -B out -A x64 -DJUCE_DIR="$pwd/JUCE"
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build out --config Release --parallel 4
+      - name: Check state, impulse responses, automation and editor
+        run: |
+          Expand-Archive keys.zip -DestinationPath .
+          ./out/Release/Check.exe
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory package
+          Copy-Item out/Space_artefacts/Release/VST3/dvd.space.vst3 package -Recurse
+          Copy-Item Anleitung.txt package
       - name: Load x64 plugin and check VST3 factory
         shell: python
         run: |
@@ -42,6 +55,6 @@ jobs:
           assert count > 0
       - uses: actions/upload-artifact@v6
         with:
-          name: dvd.space-0.2-Windows-x64-VST3
+          name: dvd.space-0.3-Windows-x64-VST3
           path: package/
           if-no-files-found: error
