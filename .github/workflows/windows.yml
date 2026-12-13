@@ -1,0 +1,46 @@
+name: Windows VST3 verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check archive and extract original 0.2.0 bundle
+        shell: pwsh
+        run: |
+          $zip = 'downloads/dvd.space-0.2-Windows.zip'
+          if ((Get-FileHash $zip).Hash -ne '0126CE79163AB6F994049558DE9121328694A1CE221537F839BC855D82B06804') { throw 'Checksum mismatch' }
+          Expand-Archive $zip -DestinationPath package
+      - name: Load x64 plugin and check VST3 factory
+        shell: python
+        run: |
+          import ctypes as c
+          from pathlib import Path
+          root = Path('package/dvd.space.vst3/Contents')
+          assert (root / 'Resources/moduleinfo.json').is_file()
+          plugin = c.WinDLL(str((root / 'x86_64-win/dvd.space.vst3').resolve()))
+          plugin.InitDll.restype = plugin.ExitDll.restype = c.c_bool
+          plugin.GetPluginFactory.restype = c.c_void_p
+          assert plugin.InitDll()
+          factory = plugin.GetPluginFactory()
+          assert factory
+          table = c.cast(factory, c.POINTER(c.POINTER(c.c_void_p))).contents
+          method = c.WINFUNCTYPE(c.c_int32, c.c_void_p)
+          count = method(table[3])(factory)
+          print('Registered classes:', count)
+          method(table[2])(factory)
+          assert count > 0 and plugin.ExitDll()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dvd.space-0.2-Windows-x64-VST3
+          path: package/
+          if-no-files-found: error
