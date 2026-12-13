@@ -11,7 +11,7 @@ jobs:
   verify:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check archive and extract original 0.2.0 bundle
@@ -35,11 +35,12 @@ jobs:
           assert factory
           table = c.cast(factory, c.POINTER(c.POINTER(c.c_void_p))).contents
           method = c.WINFUNCTYPE(c.c_int32, c.c_void_p)
-          count = method(table[3])(factory)
+          count = method(table[4])(factory)
           print('Registered classes:', count)
           method(table[2])(factory)
-          assert count > 0 and plugin.ExitDll()
-      - uses: actions/upload-artifact@v4
+          assert plugin.ExitDll()
+          assert count > 0
+      - uses: actions/upload-artifact@v6
         with:
           name: dvd.space-0.2-Windows-x64-VST3
           path: package/
