@@ -36,17 +36,20 @@ struct Tone {
   hi+=h*(v-hi);lo+=k*(hi-lo);return hi*g+lo*(gb-g);
  }
 };
-enum {Mode,Time,Pre,Size,Diff,Spin,Wander,Cut,Bass,HP,Age,Width,Mix,Count};
+enum {Mode,Time,Pre,Size,Diff,Spin,Wander,Cut,Bass,HP,Age,Width,Mix,Mod,Wave,Duck,Count};
 struct Engine {
  float sr=48000,u=48,p[Count]{},w[3]{},smooth=0,base=0,h=0,low=0,col=0;
  float hp[2]{},colour[2]{};
  Line pre[2],ap[8],plate[8],ring[12],fd[16];
  Drift drift[22];Tone tone[22];
  unsigned tick=0;
+ double phase=0;
+ float sn[22]{},cs[22]{},env=0,attack=0,release=0;
  static constexpr float times[16]={29,31.7f,34.9f,37.3f,40.9f,43.7f,47.1f,50.9f,54.1f,57.7f,61.3f,64.7f,68.3f,71.9f,76.1f,81.7f};
  float coeff(float hz){return 1-std::exp(-6.2831853f*hz/sr);}
  void init(float rate,const float* a){
-  sr=rate;u=sr*.001f;smooth=coeff(6);base=coeff(360);tick=0;
+  sr=rate;u=sr*.001f;smooth=coeff(6);base=coeff(360);tick=0;phase=0;env=0;attack=coeff(40);release=coeff(.72f);
+  for(int i=0;i<22;i++){sn[i]=std::sin(2.4f*i);cs[i]=std::cos(2.4f*i);}
   std::copy_n(a,Count,p);for(int i=0;i<3;i++)w[i]=int(a[0])==i?1.f:0.f;
   for(auto& z:pre)z.init(int(205*u)+4);
   for(auto& z:ap)z.init(int(16*u)+4);
@@ -75,7 +78,20 @@ struct Engine {
    return v;
   };
   x=input(x,0);y=input(y,1);
-  auto mod=[&](int i){return drift[i].next(p[Spin],sr)*p[Wander]*u;};
+  // Crossfade depth and shape so automation cannot jump the delay read heads.
+  const float depth=p[Mod]<.00001f?0.f:p[Wander]*p[Mod]*u;
+  phase+=6.283185307179586*p[Spin]/sr;
+  if(phase>=6.283185307179586)phase-=6.283185307179586;
+  const float sine=float(std::sin(phase)),cosine=float(std::cos(phase));
+  auto mod=[&](int i){
+   if(depth==0)return 0.f;
+   float random=drift[i].next(p[Spin],sr);
+   float periodic=sine*cs[i]+cosine*sn[i];
+   return (random+p[Wave]*(periodic-random))*depth;
+  };
+  float peak=std::max(std::abs(l),std::abs(r));
+  env+=(peak-env)*(peak>env?attack:release);
+  float duckGain=1.f/(1.f+10.f*p[Duck]*env);
   auto filter=[&](int i,float v){return tone[i].apply(v,h,base);};
   // Cross-fed figure eight, signed output taps
   auto z=plate;
@@ -112,7 +128,7 @@ struct Engine {
    float sat=std::tanh(drive*colour[i])/drive;
    sat=std::round(sat*8192.f)/8192.f;
    wet+=age*(sat-wet);
-   return in+p[Mix]*(wet-in);
+   return in+p[Mix]*(duckGain*wet-in);
   };
   l=finish(l,mid+side,0);r=finish(r,mid-side,1);
  }

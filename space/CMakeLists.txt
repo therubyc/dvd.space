@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Space VERSION 0.3.0 LANGUAGES C CXX)
+project(Space VERSION 0.4.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 add_subdirectory("${JUCE_DIR}" JUCE)
 juce_add_plugin(Space COMPANY_NAME DVD BUNDLE_ID audio.dvd.space PLUGIN_MANUFACTURER_CODE Dvds PLUGIN_CODE SpcD FORMATS VST3 PRODUCT_NAME "dvd.space" VST3_CATEGORIES Fx Reverb)

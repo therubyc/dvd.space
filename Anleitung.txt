@@ -1,4 +1,4 @@
-dvd.space 0.3.0  |  Stereo Reverb  |  Windows x64 VST3
+dvd.space 0.4.0  |  Stereo Reverb  |  Windows x64 VST3
 ========================================================
 ZIP entpacken und den gesamten Ordner dvd.space.vst3 nach
 C:\Program Files\Common Files\VST3 kopieren. In Live den Systemordner
@@ -8,8 +8,13 @@ Bei fehlenden MSVC-Laufzeitbibliotheken Microsoft Visual C++ Redistributable x64
 Zum Vergleichen Late Session laden und oben zwischen den drei Räumen wechseln.
 Silver ist eine Figure-Eight-Plate, Velvet ein Allpass-Ring, Orbit ein 16-Kanal-FDN.
 Alle drei laufen parallel. Beim Wechsel wird kurz überblendet.
-Der Pegelverlauf oben zeigt den Ausgang beider Kanäle gemeinsam.
-Spin bestimmt, wie häufig neue Modulationsziele gewählt werden.
+Die Grafik zeigt die Einstellungen als Wellenfläche. Sie ist keine Messung.
+MODULATION ON/OFF schaltet die Delay-Modulation für alle drei Räume ein oder aus.
+Bei OFF oder Wander 0 steht die Fläche still. Spin steuert bei DRIFT die Rate
+der Zufallsziele und bei WAVE die Frequenz der Sinusschwingung.
+DUCK senkt den Hall bei Eingangssignal ab und lässt ihn in Pausen wieder ansteigen.
+LOCK hält den aktuellen Mix beim Wechsel der 24 Presets. 100% WET aktiviert LOCK.
+Mit den Pfeilen blättern oder direkt auf den Presetnamen klicken.
 Wander steuert die Abweichung in ms. Für Klavier klein anfangen (0,15–0,4 ms).
 Age kombiniert Bandbegrenzung, Sättigung und Quantisierung im Hallweg.
 Bass RT ist der Multiplikator unterhalb von ca. 360 Hz.
@@ -21,8 +26,4 @@ Big Drums (Light) lädt selbst 100% Wet. Auf Inserts danach Mix zurückdrehen.
 Das Preset orientiert sich an einem Screenshot von PCM Native Vintage Plate.
 Eigene Algorithmen, keine gemessene Nachbildung der Lexicon-Software.
 Die Hallzeit ist ein Zielwert. Der Mix wird im Hostprojekt gespeichert.
-
-Die Audiodemo verwendet denselben synthetischen E-Piano-Clip mit Late Session
-und Mix 0,42. Reihenfolge Silver, Velvet, Orbit, jeweils sechs Sekunden.
-Die Tests prüfen den JUCE-Prozessor, keinen Ableton-Live-Scan.
 

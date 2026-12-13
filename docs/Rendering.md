@@ -1,8 +1,8 @@
-# dvd.space 0.3 rendering
+# dvd.space 0.4 rendering
 
 Source: [dvd.design](https://github.com/therubyc/dvd.design), sections 2 and 15 of dvd-design-aesthetic.md plus prompts/dvd.software.md. Both reference prompts are reproduced below.
 
-Panel.h draws each display on a software bitmap with integer Bresenham lines and 4×4 ordered dithering. The editor scales graphics by two and draws labels separately. Inter and JetBrains Mono fall back to Segoe UI and Consolas on Windows. The moving surface illustrates the selected algorithm, size, width, time, drift and output envelope. It is an illustration, not a measured impulse response. The lower trace shows the combined output peak history.
+Panel.h draws each display on a software bitmap with integer Bresenham lines and 4×4 ordered dithering. The editor scales graphics by two and draws labels separately. Inter and JetBrains Mono fall back to Segoe UI and Consolas on Windows. The field uses stationary ridgelines. Only modulation advances its waves. Low Cut, Bass RT, Damping and Age affect the profile and texture. The field illustrates settings and is not a measured response. The two prompts below are references. The field replaces individual tiles and idle rotation.
 
 ## 15. Prompt-Block zum Einfügen
 
