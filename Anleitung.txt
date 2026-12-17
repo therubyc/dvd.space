@@ -1,4 +1,4 @@
-dvd.space 0.4.0  |  Stereo Reverb  |  Windows x64 VST3
+dvd.space 0.5.0  |  Stereo Reverb  |  Windows x64 VST3
 ========================================================
 ZIP entpacken und den gesamten Ordner dvd.space.vst3 nach
 C:\Program Files\Common Files\VST3 kopieren. In Live den Systemordner
@@ -7,13 +7,13 @@ Bei fehlenden MSVC-Laufzeitbibliotheken Microsoft Visual C++ Redistributable x64
 
 Zum Vergleichen Late Session laden und oben zwischen den drei Räumen wechseln.
 Silver ist eine Figure-Eight-Plate, Velvet ein Allpass-Ring, Orbit ein 16-Kanal-FDN.
-Alle drei laufen parallel. Beim Wechsel wird kurz überblendet.
+Memory ist ein achtstimmiges Delaynetz mit reduzierter Auflösung. Beim Wechsel wird kurz überblendet.
 Die Grafik zeigt die Einstellungen als Wellenfläche. Sie ist keine Messung.
 MODULATION ON/OFF schaltet die Delay-Modulation für alle drei Räume ein oder aus.
 Bei OFF oder Wander 0 steht die Fläche still. Spin steuert bei DRIFT die Rate
 der Zufallsziele und bei WAVE die Frequenz der Sinusschwingung.
 DUCK senkt den Hall bei Eingangssignal ab und lässt ihn in Pausen wieder ansteigen.
-LOCK hält den aktuellen Mix beim Wechsel der 24 Presets. 100% WET aktiviert LOCK.
+LOCK hält den aktuellen Mix beim Wechsel der 64 Presets. 100% WET aktiviert LOCK.
 Mit den Pfeilen blättern oder direkt auf den Presetnamen klicken.
 Wander steuert die Abweichung in ms. Für Klavier klein anfangen (0,15–0,4 ms).
 Age kombiniert Bandbegrenzung, Sättigung und Quantisierung im Hallweg.
@@ -27,3 +27,12 @@ Das Preset orientiert sich an einem Screenshot von PCM Native Vintage Plate.
 Eigene Algorithmen, keine gemessene Nachbildung der Lexicon-Software.
 Die Hallzeit ist ein Zielwert. Der Mix wird im Hostprojekt gespeichert.
 
+
+ADVANCED unten rechts öffnet die zweite Reglerreihe. MAIN führt zurück.
+EARLY mischt sechs frühe Reflexionen je Kanal dazu. SPACING setzt ihre Zeitspanne.
+COLOUR filtert und sättigt die Rückkopplung, AGE färbt den Ausgang.
+BLOOM verteilt den Einsatz der späten Hallfahne über bis zu 480 ms.
+FREEZE hält die letzten 560 ms des Hallanteils mit überblendeten Leseköpfen.
+Am besten im Ausklang drücken. THAW blendet in den laufenden Hall zurück.
+Der gehaltene Ton wird nicht im Projekt gespeichert. Für dauerhafte Drones Audio aufnehmen.
+Für alte Automationen bleibt Engine dreistufig. Memory hat einen eigenen Schalter.

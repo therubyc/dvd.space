@@ -10,4 +10,4 @@ cmake --build out --config Release --parallel 4
 python levels.py
 ```
 
-Check uses the synthetic stereo keys.f32 fixture at 48 kHz, writes abc.f32 and dvd.space-03.png, and checks state recall, impulse tails, dry bypass and parameter changes. The plugin bundle is in out/Space_artefacts/Release/VST3. Check JUCE licensing before distribution.
+Check uses the synthetic stereo keys.f32 fixture at 48 kHz, writes abc.f32 and dvd.space-05.png and dvd.space-05-advanced.png, and checks state recall, impulse tails, dry bypass and parameter changes. The plugin bundle is in out/Space_artefacts/Release/VST3. Check JUCE licensing before distribution.

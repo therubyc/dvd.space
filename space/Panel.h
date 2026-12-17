@@ -54,7 +54,7 @@ struct Panel:AudioProcessorEditor,private Timer{
  Processor& proc;
  ui::Zone zones[Count];
  std::unique_ptr<State::SliderAttachment> bind[Count];
- ui::Key keys[10];
+ ui::Key keys[13];bool advanced=false;
  float v[Count]{};
  double phase=0,stamp=0;
  int hot=0,current=0;
@@ -73,16 +73,24 @@ struct Panel:AudioProcessorEditor,private Timer{
   zone(Spin,21,278,86,81);zone(Wander,107,278,102,81);
   zone(HP,217,278,86,81);zone(Bass,303,278,87,81);zone(Cut,390,278,93,81);
   zone(Age,493,278,126,81);
+  zone(Early,22,274,145,85);zone(Spacing,167,274,143,85);
+  zone(Feedback,313,274,150,85);zone(Bloom,465,274,151,85);
   auto key=[&](int i,String name,int x,int y,int w,int h,std::function<void()> fn){
    auto& b=keys[i];addAndMakeVisible(b);b.setBounds(x*2,y*2,w*2,h*2);b.setButtonText(name);
    b.setMouseCursor(MouseCursor::PointingHandCursor);
    b.onClick=[this,fn]{fn();timerCallback();repaint();};
   };
-  for(int j=0;j<3;j++)key(j,names[j],140+55*j,13,54,26,[this,j]{proc.set(Mode,float(j));});
+  for(int j=0;j<3;j++)key(j,names[j],117+48*j,13,47,26,[this,j]{proc.set(Mode,float(j));proc.set(Memory,0);});
   key(3,"Previous",311,13,21,26,[this]{load(current-1);});
   key(4,"Presets",333,13,139,26,[this]{
    PopupMenu menu;
-   for(int i=0;i<patches.size();i++)menu.addItem(i+1,patches[i],true,i==current);
+   const StringArray groups{"Original","Short spaces","Keys","Returns","Ambient","Pitch","Drums & rooms","Keys & voice","Dub sends","Long tails","Memory"};
+   constexpr int starts[]={0,6,11,15,18,22,24,32,40,46,54,64};
+   for(int j=0;j<groups.size();j++){
+    PopupMenu sub;
+    for(int i=starts[j];i<starts[j+1];i++)sub.addItem(i+1,patches[i],true,i==current);
+    menu.addSubMenu(groups[j],sub);
+   }
    Component::SafePointer<Panel> safe(this);
    menu.showMenuAsync(PopupMenu::Options().withTargetComponent(&keys[4]).withMaximumNumColumns(2),
     [safe](int id){if(safe&&id>0)safe->load(id-1);});
@@ -92,9 +100,18 @@ struct Panel:AudioProcessorEditor,private Timer{
   key(7,"100% wet",550,13,70,26,[this]{proc.set(Mix,1);locked=true;proc.state.state.setProperty("lockMix",true,nullptr);});
   key(8,"Modulation",99,251,43,26,[this]{proc.set(Mod,proc.refs[Mod]->load()>.5f?0.f:1.f);});
   key(9,"Shape",145,251,60,26,[this]{proc.set(Wave,proc.refs[Wave]->load()>.5f?0.f:1.f);});
+  key(10,"Memory",261,13,48,26,[this]{proc.set(Memory,1);});
+  key(11,"Freeze",505,48,89,25,[this]{proc.set(Freeze,proc.refs[Freeze]->load()>.5f?0.f:1.f);});
+  key(12,"Advanced",523,368,96,28,[this]{advanced=!advanced;showPage();});
+  showPage();
   current=jlimit(0,patches.size()-1,int(proc.state.state.getProperty("presetIndex",0)));
   locked=bool(proc.state.state.getProperty("lockMix",proc.refs[Mix]->load()>=.999f));
   stamp=juce::Time::getMillisecondCounterHiRes();timerCallback();startTimerHz(60);
+ }
+ void showPage(){
+  for(int i:{Spin,Wander,HP,Bass,Cut,Age})zones[i].setVisible(!advanced);
+  keys[8].setVisible(!advanced);keys[9].setVisible(!advanced);
+  for(int i:{Early,Spacing,Feedback,Bloom})zones[i].setVisible(advanced);
  }
  void load(int n){
   current=(n+patches.size())%patches.size();
@@ -107,9 +124,9 @@ struct Panel:AudioProcessorEditor,private Timer{
    float next=proc.refs[i]->load();if(next!=v[i])changed=true;v[i]=next;
    if(zones[i].isMouseOverOrDragging())over=i;
   }
-  for(int j=0;j<10;j++)if(keys[j].isMouseOver())over=Count+j;
+  for(int j=0;j<13;j++)if(keys[j].isMouseOver())over=Count+j;
   double now=juce::Time::getMillisecondCounterHiRes();
-  if(v[Mod]>.5f&&v[Wander]>.0001f){
+  if(v[Freeze]<.5f&&v[Mod]>.5f&&v[Wander]>.0001f){
    phase=std::fmod(phase+jlimit(0.,60.,now-stamp)*.001*v[Spin]*MathConstants<double>::twoPi,
                    MathConstants<double>::twoPi*10);
    changed=true;
@@ -118,7 +135,7 @@ struct Panel:AudioProcessorEditor,private Timer{
  }
  double n(int i)const{return (v[i]-spec[i].min)/(spec[i].max-spec[i].min);}
  String value(int i)const{
-  if(i==Mix||i==Diff||i==Age||i==Duck)return String(roundToInt(100*v[i]))+"%";
+  if(i==Mix||i==Diff||i==Age||i==Duck||i==Early||i==Feedback)return String(roundToInt(100*v[i]))+"%";
   return String(v[i],spec[i].step>=1?0:i==Pre?1:2)+spec[i].unit;
  }
  void paint(Graphics& g)override{
@@ -128,15 +145,17 @@ struct Panel:AudioProcessorEditor,private Timer{
   auto grip=[&](int i,int x,int y){
    p.box(x-4,y-4,9,9,W);p.box(x-3,y-3,7,7,ink(i));p.box(x-1,y-1,3,3,W);
   };
-  int mode=int(v[Mode]);bool on=v[Mod]>.5f,wave=v[Wave]>.5f;
+  int mode=v[Memory]>.5f?3:int(v[Mode]);bool frozen=v[Freeze]>.5f;bool on=v[Mod]>.5f,wave=v[Wave]>.5f;
   double motion=on?n(Wander):0;
   p.box(0,0,640,410,B);p.box(10,11,624,391);p.box(7,8,624,391);p.box(8,9,622,389,W);
   p.box(8,9,622,34,G);p.box(8,43,622,1);
-  for(int i=0;i<3;i++)if(i==mode||hot==Count+i)p.box(140+i*55,15,54,22,i==mode?R:W);
+  for(int i=0;i<4;i++)if(i==mode||hot==Count+(i==3?10:i))p.box(117+i*48,15,47,22,i==mode?R:W);
+
   p.box(310,16,1,20,D);p.box(495,16,1,20,D);
   if(locked)p.box(499,15,50,22,K);
   if(v[Mix]>.999f)p.box(551,15,67,22,R);
   for(int x=28;x<616;x+=10)for(int y=56;y<248;y+=10)p.dot(x,y,L);
+  p.box(505,50,89,21,frozen?R:K);
   for(int x:{25,612})for(int y:{59,244}){p.box(x-3,y,7,1,D);p.box(x,y-3,1,7,D);}
   p.line(51,158,51,89,D);p.line(51,89,548,89,D);p.line(548,89,548,120,D);
   p.line(545,117,548,120,D);p.line(548,120,551,117,D);
@@ -172,17 +191,19 @@ struct Panel:AudioProcessorEditor,private Timer{
     double x=i/radius;
     if(abs(x)>.995-.32*z*z-.12*z*z*z*z){prev=-1;continue;}
     double centre=mode==0?.74*exp(-3*x*x):mode==1?.56*cos(3.2*x):.43*sin(5*x);
-    double q=z+.24-.25*centre+.1*sin(6*x);
+    double q=z+.24-.33*n(Bloom)-.25*centre+.1*sin(6*x);
     double a=exp(-q*q*(2.1+4*(1-n(Diff))));
     double env=pow(jmax(0.,1-x*x),.65);
-    double ridge=mode==0?exp(-6*x*x):mode==1?.55+.38*cos(5*x+z*2):.5+.24*cos(x*9)+.2*cos(x*16+z);
+    double ridge=mode==3?.17+.68*std::abs(sin(8*x+z*2)):mode==0?exp(-6*x*x):mode==1?.55+.38*cos(5*x+z*2):.5+.24*cos(x*9)+.2*cos(x*16+z);
     double height=(29+34*n(dvd::Time)+25*ridge+15*n(Bass)*(1-x)*.5+ripple[i+176]
                 +v[Age]*3*sin(47*x+z*9)+n(Cut)*3*sin(21*x+z*4))*tone[i+176];
     double ordinate=161+z*45-env*a*height+4*sin(5*x+z*5)*env;
     if(ordinate<115)ordinate=115-22*std::tanh((115-ordinate)/22);
     int y=jlimit(92,214,roundToInt(ordinate));
+    if(mode==3)y=(y/3)*3;
+    if(frozen)y=(y/5)*5;
     int u=317+i;p.box(u,y,1,214-y,W);
-    for(int k=1;k<=4;k++)p.shade(u,y+k,int((2+11*v[Age]+3*n(Diff))*a*dither*env));
+    for(int k=1;k<=4;k++)p.shade(u,y+k,int((2+10*v[Age]+6*v[Feedback]+3*n(Diff))*a*dither*env));
     if(prev>=0)p.line(u-1,prev,u,y,row==22&&on&&motion>0?R:K);
     prev=y;
    }
@@ -199,7 +220,12 @@ struct Panel:AudioProcessorEditor,private Timer{
    if(jmin(a,b)<=676)p.shade(558+x,158+y,jmin(a,b)>625?16:int(16*((a<=676?1-v[Mix]:0)+(b<=676?v[Mix]:0))));
   }
   grip(Mix,514+roundToInt(88*v[Mix]),158);
+  for(int j=0;j<6&&v[Early]>.01f;j++){
+   int u=delay+3+int((j+1)*n(Spacing)*8);
+   int h=roundToInt(v[Early]*(16-2*j));p.line(u,158-h,u,158+h,R);
+  }
   p.line(25,263,612,263);
+  if(!advanced){
   for(int x:{25,221,499}){p.box(x,255,x==25?184:66,17,W);p.box(x,260,6,6);}
   p.box(99,255,43,17,on?R:K);p.box(145,255,60,17,L);
   for(int x=26;x<=612;x+=4)p.dot(x,303,D);
@@ -225,33 +251,61 @@ struct Panel:AudioProcessorEditor,private Timer{
    double q=1+n(Age)*8;p.shade(x,y,int(q*round((8+7*sin(x*.13+y*.15))/q)));
   }
   grip(Age,502+roundToInt(108*v[Age]),303);
-  p.box(8,365,622,1);p.box(8,366,622,32,G);p.show(g);
+  }else{
+   for(int x:{25,315,470}){p.box(x,255,109,17,W);p.box(x,260,6,6);}
+   for(int i=0;i<12;i++){
+    int x=39+i*int(9+14*n(Spacing)),h=int(3+(36-2*i)*n(Early));
+    p.box(x,319-h,2,h,i==0?R:K);
+    for(int j=3;j<8;j++)p.line(x+j,319-h/j,x+j,319,D);
+   }
+   p.line(34,319,305,319);grip(Early,40,316-int(36*n(Early)));
+   grip(Spacing,39+11*int(9+14*n(Spacing)),319);
+   for(int x=0;x<132;x++){
+    double t=x/131.;
+    int y=301-roundToInt(19*sin(24*t)*exp(-t*(.25+3*n(Feedback))));
+    for(int k=jmin(y,301);k<=jmax(y,301);k++)p.shade(322+x,k,7);
+    p.dot(322+x,y);
+    double b=.04+.7*n(Bloom);
+    int h=roundToInt(38*jmin(1.,t/b)*exp(-jmax(0.,t-b)*4));
+    if(x%3==0)p.line(478+x,319,478+x,319-h,ink(Bloom));
+   }
+   grip(Feedback,322+roundToInt(n(Feedback)*130),301);
+   grip(Bloom,478+roundToInt(131*(.04+.7*n(Bloom))),281);
+  }
+  p.box(8,365,622,1);p.box(8,366,622,32,G);p.box(523,371,96,22,advanced?R:K);p.show(g);
   auto center=[&](String s,int x,int y,int size,uint32 colour=K,bool bold=false,int w=92){
    label(g,s,x-w/2,y-size/2-2,w,size+4,size,colour,Justification::centred,bold);
   };
-  label(g,"dvd.space",19,9,119,34,23,K,Justification::centredLeft,true);
-  for(int i=0;i<3;i++)center(names[i].toUpperCase(),167+i*55,26,10,mode==i?W:K,true,54);
+  label(g,"dvd.space",16,9,100,34,20,K,Justification::centredLeft,true);
+  for(int i=0;i<4;i++)center(i==3?String("MEMORY"):names[i].toUpperCase(),140+i*48,26,9,mode==i?W:K,true,47);
   bool changed=false;for(int i=0;i<Count;i++)if(std::abs(v[i]-patch[current][i])>.001f)changed=true;
   center("<",322,26,14,ink(Count+3));center(">",484,26,14,ink(Count+5));
   center(patches[current]+(changed?" *":""),402,26,11,ink(Count+4),true,140);
   center("LOCK",524,26,9,locked?W:ink(Count+6),true);
   center("100% WET",584,26,10,v[Mix]>.999f?W:ink(Count+7),true);
-  label(g,mode==0?"01  FIGURE EIGHT PLATE":mode==1?"02  ALLPASS RING":"03  16 LINE FDN",36,53,138,14,9);
-  center("L + R    /    STEREO",547,60,9,K,false,120);center("DRY",570,89,9,D);
+  label(g,mode==3?"04  MEMORY BANK":mode==0?"01  FIGURE EIGHT PLATE":mode==1?"02  ALLPASS RING":"03  16 LINE FDN",36,53,138,14,9);
+  center(frozen?"THAW":"FREEZE",549,60,10,W,true);center("DRY",570,89,9,D);
   center("IN",27,174,9);center("OUT",610,174,9);
   auto mark=[&](int i,int x,int y,bool big=false){
    auto colour=(!on&&(i==Spin||i==Wander)&&hot!=i)?D:ink(i);
-   center(String(spec[i].name).toUpperCase(),x,y,10,colour,true);
+   center(i==Feedback?String("COLOUR"):String(spec[i].name).toUpperCase(),x,y,10,colour,true);
    center(value(i),x,y+(big?16:13),big?16:12,colour);
   };
   mark(dvd::Time,231,60,true);mark(Size,384,60,true);mark(Pre,80,108);
   mark(Duck,80,223);mark(Diff,247,223);mark(Width,373,223);mark(Mix,558,198,true);
+  if(advanced){
+   label(g,"EARLY REFLECTIONS",36,254,105,18,9,K,Justification::centredLeft,true);
+   label(g,"FEEDBACK",326,254,96,18,9,K,Justification::centredLeft,true);
+   label(g,"LATE FIELD",481,254,96,18,9,K,Justification::centredLeft,true);
+   mark(Early,90,334);mark(Spacing,236,334);mark(Feedback,388,334);mark(Bloom,545,334);
+  }else{
   label(g,"MODULATION",36,254,63,18,9,K,Justification::centredLeft,true);
   center(on?"ON":"OFF",120,263,10,W,true);
   center(wave?"WAVE":"DRIFT",175,263,10,ink(Count+9),true);
   label(g,"TONE",232,254,48,18,9,K,Justification::centredLeft,true);
   label(g,"TEXTURE",510,254,54,18,9,K,Justification::centredLeft,true);
   mark(Spin,64,334);mark(Wander,153,334);mark(HP,260,334);mark(Bass,343,334);mark(Cut,433,334);mark(Age,556,334);
+  }
   static const char* tips[]={
    "drag a drawing to edit. double-click to reset.",
    "shape the decay time.","delay the first reflections.","scale the room. fast changes can bend pitch.",
@@ -259,10 +313,12 @@ struct Panel:AudioProcessorEditor,private Timer{
    "dampen high frequencies in the reverb.","scale bass decay below 360 Hz.","remove lows from the wet signal.",
    "add saturation, bandwidth loss and quantisation.","adjust stereo width.","blend dry signal and reverb.",
    "","","reduce the reverb while the input plays, then let the tail bloom.",
+   "","blend in the first reflections.","spread the reflections over time.","darken and saturate each feedback pass.","spread the late reverb onset over time.","",
    "figure-eight plate","allpass ring","sixteen-line feedback network","previous preset","choose a preset",
    "next preset","keep the current mix when loading presets.","set mix to full wet and lock it for returns.",
-   "enable or disable delay modulation without losing the depth setting.","switch between random drift and smooth sine waves."};
-  label(g,"> "+String(tips[hot]),20,366,533,32,10);
-  label(g,"DVD / 0.4",549,366,66,32,10,K,Justification::centredRight);
+   "enable or disable delay modulation without losing the depth setting.","switch between random drift and smooth sine waves.",
+   "eight quantised delay lines.","hold the last 560 ms of wet signal. click again to release.","switch between tone controls and the advanced field."};
+  label(g,"> "+String(tips[hot]),20,366,498,32,10);
+  center(advanced?"<  MAIN":"ADVANCED  >",571,382,10,W,true);
  }
 };

@@ -7,13 +7,13 @@ int main(){
  std::unique_ptr<AudioProcessor> p(createPluginFilter());
  auto params=p->getParameters();
  auto set=[&](int i,float x){params[i]->setValueNotifyingHost(x);};
- if(params.size()!=16)return 1;
+ if(params.size()!=22)return 1;
  MemoryBlock saved;p->getStateInformation(saved);set(0,0);set(12,1);p->setStateInformation(saved.getData(),int(saved.getSize()));
  if(std::abs(params[12]->getValue()-.3f)>.001f ||params[0]->getValue()!=.5f)return 2;
  {
  std::unique_ptr<AudioProcessorEditor> ui(p->createEditor());
  auto img=ui->createComponentSnapshot(ui->getLocalBounds());
- File file=File::getCurrentWorkingDirectory().getChildFile("dvd.space-04.png");file.deleteFile();
+ File file=File::getCurrentWorkingDirectory().getChildFile("dvd.space-05.png");file.deleteFile();
  FileOutputStream stream(file);PNGImageFormat().writeImageToStream(img,stream);
  }
  MidiBuffer midi;
@@ -78,7 +78,14 @@ int main(){
   };
   if(!click("Modulation")||params[13]->getValue()!=0)return 11;
   if(!click("Next"))return 12;
-  for(int index=1;index<=24;index++){
+  for(int index=1;index<=64;index++){
+   if(index==46){
+    if(!click("Advanced"))return 20;
+    FileOutputStream file(File::getCurrentWorkingDirectory().getChildFile("dvd.space-05-advanced.png"));
+    file.setPosition(0);file.truncate();
+    PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),file);
+    click("Advanced");
+   }
    p->prepareToPlay(48000,256);AudioBuffer<float> block(2,256);double energy=0;
    for(int j=0;j<180;j++){
     block.clear();if(j==0)block.setSample(0,0,.4f);
@@ -90,10 +97,35 @@ int main(){
    }
    if(energy<1e-10)return 14;
    p->releaseResources();
-   if(index<24)click("Next");
+   if(index<64)click("Next");
   }
   if(std::abs(params[12]->getValue()-.3f)>.001f)return 15;
   if(!click("Mix lock")||!click("Next")||std::abs(params[12]->getValue()-.3f)>.001f)return 16;
+ }
+ // Verify effect paths independently, with matched source, wet mix and seed.
+ p->setStateInformation(saved.getData(),int(saved.getSize()));
+ for(int i:{16,17,19,20}){
+  set(i,1);auto changed=render(0,0,1,0);set(i,0);
+  if(off==changed)return 21;
+ }
+ for(int rate:{44100,48000,96000}){
+  set(16,1);set(12,1);set(21,0);
+  p->prepareToPlay(rate,256);AudioBuffer<float> block(2,256);
+  double first=0,last=0;
+  for(int k=0;k<rate*6;k+=256){
+   if(k>=rate&&k<rate+256)set(21,1);
+   if(k>=5*rate&&k<5*rate+256)set(21,0);
+   block.clear();
+   if(k<rate)for(int j=0;j<256;j++)block.setSample(0,j,.25f*std::sin((j+k)*.06f));
+   p->processBlock(block,midi);
+   for(int j=0;j<256;j++){
+    float q=block.getSample(0,j);if(!std::isfinite(q)||std::abs(q)>2)return 22;
+    if(k>rate*2&&k<rate*3)first+=q*q;
+    if(k>rate*4&&k<rate*5)last+=q*q;
+   }
+  }
+  if(first<.01||last<first*.7||last>first*1.3)return 23;
+  p->releaseResources();
  }
  std::cout<<"PASS"<<std::endl;
 }
