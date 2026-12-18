@@ -7,13 +7,13 @@ int main(){
  std::unique_ptr<AudioProcessor> p(createPluginFilter());
  auto params=p->getParameters();
  auto set=[&](int i,float x){params[i]->setValueNotifyingHost(x);};
- if(params.size()!=22)return 1;
+ if(params.size()!=28)return 1;
  MemoryBlock saved;p->getStateInformation(saved);set(0,0);set(12,1);p->setStateInformation(saved.getData(),int(saved.getSize()));
  if(std::abs(params[12]->getValue()-.3f)>.001f ||params[0]->getValue()!=.5f)return 2;
  {
  std::unique_ptr<AudioProcessorEditor> ui(p->createEditor());
  auto img=ui->createComponentSnapshot(ui->getLocalBounds());
- File file=File::getCurrentWorkingDirectory().getChildFile("dvd.space-05.png");file.deleteFile();
+ File file=File::getCurrentWorkingDirectory().getChildFile("dvd.space-06.png");file.deleteFile();
  FileOutputStream stream(file);PNGImageFormat().writeImageToStream(img,stream);
  }
  MidiBuffer midi;
@@ -76,12 +76,31 @@ int main(){
     if(btn->getButtonText()==text){btn->onClick();return true;}
    return false;
   };
+  {
+   Image sheet(Image::RGB,1320,576,true);{Graphics g(sheet);g.setColour(Colours::white);g.setFont(21.f);
+   int i=0;
+   for(auto label:{"Silver","Velvet","Orbit","Memory"}){
+    if(!click(label))return 26;
+    int x=(i%2)*660,y=(i/2)*288;
+    g.drawText(label,x+14,y,600,36,Justification::centredLeft);
+    g.drawImage(editor->createComponentSnapshot(editor->getLocalBounds()),x,y+36,660,252,304,180,660,252,false);
+    ++i;
+   }
+   click("Velvet");}
+   FileOutputStream stream(File::getCurrentWorkingDirectory().getChildFile("dvd.space-06-fields.png"));
+   stream.setPosition(0);stream.truncate();PNGImageFormat().writeImageToStream(sheet,stream);
+  }
   if(!click("Modulation")||params[13]->getValue()!=0)return 11;
   if(!click("Next"))return 12;
-  for(int index=1;index<=64;index++){
+  for(int index=1;index<=69;index++){
+   if(index==67){
+    FileOutputStream file(File::getCurrentWorkingDirectory().getChildFile("dvd.space-06-spring.png"));
+    file.setPosition(0);file.truncate();
+    PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),file);
+   }
    if(index==46){
     if(!click("Advanced"))return 20;
-    FileOutputStream file(File::getCurrentWorkingDirectory().getChildFile("dvd.space-05-advanced.png"));
+    FileOutputStream file(File::getCurrentWorkingDirectory().getChildFile("dvd.space-06-advanced.png"));
     file.setPosition(0);file.truncate();
     PNGImageFormat().writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),file);
     click("Advanced");
@@ -97,7 +116,7 @@ int main(){
    }
    if(energy<1e-10)return 14;
    p->releaseResources();
-   if(index<64)click("Next");
+   if(index<69)click("Next");
   }
   if(std::abs(params[12]->getValue()-.3f)>.001f)return 15;
   if(!click("Mix lock")||!click("Next")||std::abs(params[12]->getValue()-.3f)>.001f)return 16;
@@ -125,6 +144,25 @@ int main(){
    }
   }
   if(first<.01||last<first*.7||last>first*1.3)return 23;
+  p->releaseResources();
+ }
+ p->setStateInformation(saved.getData(),int(saved.getSize()));
+ set(22,1);set(12,1);
+ for(int rate:{44100,48000,96000}){
+  p->prepareToPlay(rate,127);AudioBuffer<float> block(2,127);
+  double energy=0;float peak=0;
+  for(int n=0;n<rate*4;n+=127){
+   block.clear();
+   if(!n)midi.addEvent(MidiMessage::noteOn(1,39,1.f),73);
+   if(n%1397==0)for(int j=23;j<28;j++)set(j,float((n/1397+j)%2));
+   p->processBlock(block,midi);
+   for(int ch=0;ch<2;ch++)for(int k=0;k<127;k++){
+    float q=block.getSample(ch,k);if(!std::isfinite(q)||std::abs(q)>2.f)return 24;
+    energy+=q*q;peak=std::max(peak,std::abs(q));
+   }
+  }
+  std::cout<<"Spring crash "<<rate<<" peak "<<peak<<" energy "<<energy<<std::endl;
+  if(energy<.001)return 25;
   p->releaseResources();
  }
  std::cout<<"PASS"<<std::endl;

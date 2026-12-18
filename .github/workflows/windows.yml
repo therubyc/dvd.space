@@ -55,6 +55,6 @@ jobs:
           assert count > 0
       - uses: actions/upload-artifact@v6
         with:
-          name: dvd.space-0.5-Windows-x64-VST3
+          name: dvd.space-0.6-Windows-x64-VST3
           path: package/
           if-no-files-found: error

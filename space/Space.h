@@ -36,7 +36,8 @@ struct Tone {
   hi+=h*(v-hi);lo+=k*(hi-lo);return hi*g+lo*(gb-g);
  }
 };
-enum {Mode,Time,Pre,Size,Diff,Spin,Wander,Cut,Bass,HP,Age,Width,Mix,Mod,Wave,Duck,Memory,Early,Spacing,Feedback,Bloom,Freeze,Count};
+enum {Mode,Time,Pre,Size,Diff,Spin,Wander,Cut,Bass,HP,Age,Width,Mix,Mod,Wave,Duck,Memory,Early,Spacing,Feedback,Bloom,Freeze,Spring,Tension,Drip,Damper,Coupling,Drive,Count};
+#include "Tank.h"
 // Capture the wet output, then overlap two half-buffer offsets with complementary
 // windows. No gain recirculates and no buffer is copied on the audio thread.
 struct Hold {
@@ -67,6 +68,7 @@ struct Hold {
 };
 struct Engine {
  Hold hold;
+ Tank tank;
  Line onset[2],memory[8];
  Tone mt[8];
  float offsets[2][12]{},dark[30]{},colourCoeff=0,memCoeff=0;
@@ -84,7 +86,7 @@ struct Engine {
   sr=rate;u=sr*.001f;smooth=coeff(6);base=coeff(360);tick=0;phase=0;env=0;attack=coeff(40);release=coeff(.72f);
   for(int i=0;i<22;i++){sn[i]=std::sin(2.4f*i);cs[i]=std::cos(2.4f*i);}
   std::copy_n(a,Count,p);for(int i=0;i<3;i++)w[i]=int(a[0])==i?1.f:0.f;
-  hold.init(sr);
+  tank.init(sr);hold.init(sr);
   for(int i=0;i<2;i++)for(int k=1;k<=12;k++)offsets[i][k-1]=(k+.16f*std::sin(float(k*7+i)))/12.2f;
   for(auto& z:onset)z.init(int(500*u)+4);
   for(auto& z:memory)z.init(int(165*u)+4);
@@ -100,6 +102,7 @@ struct Engine {
   hp[0]=hp[1]=colour[0]=colour[1]=0;
  }
  void update(){
+  tank.tune(p);
   float s=p[Size],t=p[Time],b=p[Bass];
   colourCoeff=coeff(12500-10800*p[Feedback]);
   memCoeff=coeff(std::min(7600.f,p[Cut])*(1-.55f*p[Age]));
@@ -115,6 +118,7 @@ struct Engine {
   if((tick++&63)==0)update(); // coefficient cadence
   float d=p[Diff],s=p[Size]*u,x=l,y=r;
   float early[2]{};
+  float tankIn[2]{};
   auto input=[&](float v,int i){
    pre[i].push(v);v=pre[i].tap(1+p[Pre]*u);
    auto& source=onset[i];source.push(v);
@@ -129,6 +133,7 @@ struct Engine {
     for(int k=1;k<=12;k++)swell+=float(k)*source.tap(1+u*p[Bloom]*offsets[i][k-1]);
     v+=std::min(1.f,p[Bloom]/75.f)*(swell*.03922f-v);
    }
+   tankIn[i]=v;
    constexpr float dt[]={4.77f,3.59f,12.73f,9.31f,5.23f,3.17f,11.93f,8.63f};
    for(int j=4*i;j<4*i+4;j++)v=ap[j].ap(v,std::round(dt[j]*u),d*(j%4<2?.92f:.76f));
    return v;
@@ -201,6 +206,18 @@ struct Engine {
   for(int i=0;i<8;i++)memory[i].push(.35355339f*m[i]+(i&4?.35f:-.35f)*(i&1?x:y));
   L+=p[Memory]*(.48f*ml-L)+p[Early]*early[0];
   R+=p[Memory]*(.48f*mr-R)+p[Early]*early[1];
+  if(a[Spring]>.5f)tank.remaining=int(20*sr);
+  if(tank.remaining>0){
+   --tank.remaining;
+   float sl,srOut;
+   float wobble=depth*((1-p[Wave])*drift[0].y+p[Wave]*sine);
+   tank.process(a[Spring]>.5f?.5f*((tankIn[0]+tankIn[1])*(1-p[Diff])+(x+y)*p[Diff]):0.f,
+                wobble,p,sl,srOut);
+   if(p[Spring]>.00001f){
+   L+=p[Spring]*(sl+p[Early]*early[0]-L);
+   R+=p[Spring]*(srOut+p[Early]*early[1]-R);
+   }
+  }
   float side=(L-R)*.5f*p[Width],mid=(L+R)*.5f;
   auto finish=[&](float in,float wet,int i){
    hp[i]+=low*(wet-hp[i]);wet-=hp[i];float age=p[Age];

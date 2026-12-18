@@ -1,8 +1,8 @@
-# dvd.space 0.5 rendering
+# dvd.space 0.6 rendering
 
 Source: [dvd.design](https://github.com/therubyc/dvd.design), sections 2 and 15 of dvd-design-aesthetic.md plus prompts/dvd.software.md. Both reference prompts are reproduced below.
 
-Panel.h draws each display on a software bitmap with integer Bresenham lines and 4×4 ordered dithering. The editor scales graphics by two and draws labels separately. Inter and JetBrains Mono fall back to Segoe UI and Consolas on Windows. Memory quantises the ridges. Freeze stops motion and facets the surface. Advanced displays the early taps, feedback waveform and bloom envelope in place of the main modulation and tone controls. The field uses stationary ridgelines. Only modulation advances its waves. Low Cut, Bass RT, Damping and Age affect the profile and texture. The field illustrates settings and is not a measured response. The two prompts below are references. The field replaces individual tiles and idle rotation.
+Panel.h draws each display on a software bitmap with integer Bresenham lines and 4×4 ordered dithering. The editor scales graphics by two and draws labels separately. Inter and JetBrains Mono fall back to Segoe UI and Consolas on Windows. Render Silver as linked lobes, Velvet as soft fabric folds, Orbit as overlapping serrated mountain ranges and Memory as quantised terraces. Keep the camera fixed. Propagate modulation left to right with no turntable motion. Spring replaces the terrain with three individually playable coils between fixed supports. Show the five mechanics controls in the same chassis. Freeze stops motion and facets the surface. Advanced displays the early taps, feedback waveform and bloom envelope in place of the main modulation and tone controls. The field uses stationary ridgelines. Only modulation advances its waves. Low Cut, Bass RT, Damping and Age affect the profile and texture. The field illustrates settings and is not a measured response. The two prompts below are references. The field replaces individual tiles and idle rotation.
 
 ## 15. Prompt-Block zum Einfügen
 
