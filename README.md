@@ -1,14 +1,26 @@
-# dvd.space 0.5
+# dvd.space 0.6
 
 Stereo reverb for Windows x64 · VST3
 
-[Download the Windows VST3](https://github.com/therubyc/dvd.space/raw/refs/heads/main/downloads/dvd.space-0.5-Windows.zip) · [Builds](https://github.com/therubyc/dvd.space/actions/workflows/windows.yml) · [Rendering prompts](docs/Rendering.md)
+[Download the Windows VST3](https://github.com/therubyc/dvd.space/raw/refs/heads/main/downloads/dvd.space-0.6-Windows.zip) · [Builds](https://github.com/therubyc/dvd.space/actions/workflows/windows.yml) · [Rendering prompts](docs/Rendering.md)
 
-![dvd.space showing Velvet](docs/dvd.space-05.png)
+![dvd.space showing Velvet](docs/dvd.space-06.png)
 
 Extract the archive. Close your DAW and copy the complete `dvd.space.vst3` folder into `C:\Program Files\Common Files\VST3`. Replace the previous bundle in place. In Live, enable the VST3 system folder, rescan if necessary and add the effect to a stereo track.
 
+## Spring
+
+![Spring tank](docs/dvd.space-06-spring.png)
+
+Select **Spring** and click a coil, or drag and release for a harder hit. **Crash** strikes all three. Send MIDI notes 36–38 for single coils and 39 for Crash. Velocity controls the strike. Click **Main** for tone and modulation, **Tank** for mechanics. Spring takes precedence over Memory and Engine.
+
+The model uses three coupled dispersive waveguides with separate travel times and losses. It approximates a spring tank without claiming to match any specific hardware. Tension adjusts propagation, Drip shapes dispersion, Damper absorbs energy, Coupling transfers energy between springs and Drive pushes the input stage.
+
+Try S01 Short, S02 Surf, S03 Studio, S04 Kingston and S05 Abandoned.
+
 ## Playing the field
+
+![Four landscape profiles](docs/dvd.space-06-fields.png)
 
 Drag a drawing or its label. Double-click to reset. Pick **Silver** for a plate, **Velvet** for an allpass ring, **Orbit** for a 16-line feedback network or **Memory** for an eight-line Hadamard network with quantised delay positions, reduced feedback precision and limited bandwidth. Increase Age to exaggerate the grain.
 
@@ -16,7 +28,7 @@ Drag a drawing or its label. Double-click to reset. Pick **Silver** for a plate,
 
 **Advanced** swaps the bottom strip for four more controls. Use **Main** to return.
 
-![Memory with Slow Regrowth](docs/dvd.space-05-advanced.png)
+![Memory with Slow Regrowth](docs/dvd.space-06-advanced.png)
 
 | Control | Effect |
 | --- | --- |
@@ -29,7 +41,7 @@ Drag a drawing or its label. Double-click to reset. Pick **Silver** for a plate,
 
 ## Presets
 
-Click the preset name to open the grouped bank or step through all 64 with the arrows. Lock preserves Mix. 100% Wet also switches Lock on. Freeze stays latched across preset changes. An asterisk marks changed settings.
+Click the preset name to open the grouped bank or step through all 69 with the arrows. Lock preserves Mix. 100% Wet also switches Lock on. Freeze stays latched across preset changes. An asterisk marks changed settings.
 
 The 24 presets from 0.4 are followed by these 40 additions.
 
@@ -43,6 +55,6 @@ The 24 presets from 0.4 are followed by these 40 additions.
 
 The original 16 parameter IDs and class IDs remain unchanged. For host automation, **Engine** still selects the original three spaces. Turn **Memory** on to override it, or off to return to the automated Engine choice. [Build locally](BUILD.md) or use Run workflow for an independent build.
 
-Windows ZIP SHA-256 `cc35e68184f24a85a2436095a0a6700b4667aa980e7c00edbf96c9473c4f31c9`
+Windows ZIP SHA-256 `b646e231903984a133fc799cb8a24648307d9c251afd9528bc29c53d16ecbab2`
 
-[Previous Windows version 0.4](downloads/dvd.space-0.4-Windows.zip)
+[Previous Windows version 0.5](downloads/dvd.space-0.5-Windows.zip)
