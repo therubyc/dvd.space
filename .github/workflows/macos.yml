@@ -41,7 +41,7 @@ jobs:
           codesign --verify --strict --verbose=2 verify/dvd.space.vst3
           binary=verify/dvd.space.vst3/Contents/MacOS/dvd.space
           lipo -info "$binary"
-          lipo -verify_arch arm64 x86_64 "$binary"
+          lipo "$binary" -verify_arch arm64 x86_64
           python3 - <<'PY'
           import ctypes as c, platform
           lib = c.CDLL('verify/dvd.space.vst3/Contents/MacOS/dvd.space')
@@ -63,7 +63,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == 'd6f5cf09e8522718755d06a3a1d06cab582b70b8'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == '85cb4322013ae4ad0d9954e2d110219bf06ef4c1'
     runs-on: ubuntu-latest
     permissions:
       contents: write
