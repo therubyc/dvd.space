@@ -1,10 +1,16 @@
 # dvd.space 0.6
 
-Stereo reverb for Windows x64 · VST3
+Stereo reverb for macOS Universal and Windows x64 · VST3
 
-[Download the Windows VST3](https://github.com/therubyc/dvd.space/raw/refs/heads/main/downloads/dvd.space-0.6-Windows.zip) · [Builds](https://github.com/therubyc/dvd.space/actions/workflows/windows.yml) · [Rendering prompts](docs/Rendering.md)
+[Download the macOS VST3](https://github.com/therubyc/dvd.space/raw/refs/heads/main/downloads/dvd.space-0.6-macOS-Universal.zip) · [Mac builds](https://github.com/therubyc/dvd.space/actions/workflows/macos.yml) · [Download the Windows VST3](https://github.com/therubyc/dvd.space/raw/refs/heads/main/downloads/dvd.space-0.6-Windows.zip) · [Windows builds](https://github.com/therubyc/dvd.space/actions/workflows/windows.yml) · [Rendering prompts](docs/Rendering.md)
 
 ![dvd.space showing Velvet](docs/dvd.space-06.png)
+
+**macOS 11 or later · Apple Silicon and Intel**
+
+Quit your DAW and unzip the Mac download in Finder. Press Shift-Command-G, enter `~/Library/Audio/Plug-Ins/VST3/` and copy the entire `dvd.space.vst3` bundle there. Create the VST3 folder if needed. In Live, enable VST3 system folders and rescan. Look for DVD → dvd.space on a stereo track. The bundle is ad-hoc signed and has no Apple notarization. If macOS blocks it, review the warning in System Settings → Privacy & Security. Only approve this specific plug-in if you trust the download.
+
+**Windows x64**
 
 Extract the archive. Close your DAW and copy the complete `dvd.space.vst3` folder into `C:\Program Files\Common Files\VST3`. Replace the previous bundle in place. In Live, enable the VST3 system folder, rescan if necessary and add the effect to a stereo track.
 
@@ -54,6 +60,8 @@ The 24 presets from 0.4 are followed by these 40 additions.
 | Memory | Lost Sector, Broken Clock, Bit Garden, Ghost Printer, Oxide Trail, Blue Screen, Bent Antenna, Error Bloom, Dead Pixel, After Image |
 
 The original 16 parameter IDs and class IDs remain unchanged. For host automation, **Engine** still selects the original three spaces. Turn **Memory** on to override it, or off to return to the automated Engine choice. [Build locally](BUILD.md) or use Run workflow for an independent build.
+
+macOS ZIP SHA-256 `7668c3e359538b42076f363dc5080a0a813be3e82a10ad1c546453971b89b05c`
 
 Windows ZIP SHA-256 `b646e231903984a133fc799cb8a24648307d9c251afd9528bc29c53d16ecbab2`
 
